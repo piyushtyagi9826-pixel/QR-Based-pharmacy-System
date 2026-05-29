@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Medicine Schedule – PharmacyQR</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/schedule.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="logo">Pharmacy<span>QR</span></div>
+    <div class="badge">Patient View</div>
+  </header>
+
+  <!-- Loading State -->
+  <div id="loading" class="loading-screen">
+    <div class="spinner"></div>
+    <p>Loading your medicine schedule…</p>
+  </div>
+
+  <!-- Error State -->
+  <div id="error-screen" class="error-screen hidden">
+    <div class="error-icon">⚠️</div>
+    <h2>Prescription Not Found</h2>
+    <p>This QR code may have expired or the link is invalid.</p>
+  </div>
+
+  <!-- Schedule Content -->
+  <div id="schedule-content" class="hidden">
+    <div class="patient-banner">
+      <div class="patient-greeting">
+        <h1>Hello, <span id="patient-name">—</span> 👋</h1>
+        <p>Here's your medicine schedule. Never miss a dose!</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <button id="btn-set-all-alarms" class="action-btn alarm-btn" onclick="setAllAlarms()">
+          ⏰ Set All Alarms
+        </button>
+        <button id="btn-share-whatsapp" class="action-btn whatsapp-btn" onclick="shareWhatsApp()">
+          💬 Share on WhatsApp
+        </button>
+      </div>
+
+      <!-- Time Sections -->
+      <div class="schedule-section" id="morning-section">
+        <div class="time-header morning">
+          <span class="time-icon">🌅</span>
+          <h2>Morning</h2>
+        </div>
+        <div id="morning-meds" class="med-list"></div>
+      </div>
+
+      <div class="schedule-section" id="afternoon-section">
+        <div class="time-header afternoon">
+          <span class="time-icon">☀️</span>
+          <h2>Afternoon</h2>
+        </div>
+        <div id="afternoon-meds" class="med-list"></div>
+      </div>
+
+      <div class="schedule-section" id="night-section">
+        <div class="time-header night">
+          <span class="time-icon">🌙</span>
+          <h2>Night</h2>
+        </div>
+        <div id="night-meds" class="med-list"></div>
+      </div>
+
+      <!-- Alarm Status -->
+      <div id="alarm-status" class="alarm-status hidden">
+        <p>✅ Alarms set! You'll be reminded at each dose time.</p>
+      </div>
+
+      <!-- Active Alarms List -->
+      <div id="active-alarms" class="active-alarms hidden">
+        <h3>🔔 Active Alarms</h3>
+        <ul id="active-alarms-list"></ul>
+      </div>
+
+      <footer class="schedule-footer">
+        <p>Powered by <strong>PharmacyQR</strong> · Ask your chemist for any changes</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Full-screen Alarm Overlay -->
+  <div id="alarm-overlay" class="alarm-overlay hidden">
+    <div class="alarm-popup">
+      <div class="alarm-icon-anim">💊</div>
+      <h2>Time to take your medicine!</h2>
+      <p id="alarm-med-name" class="alarm-med-name"></p>
+      <button id="alarm-dismiss-btn" class="alarm-dismiss-btn" onclick="dismissAlarm()">
+        ✅ Got it!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ─── Get rx_code from URL ─────────────────────────────
+    const pathParts = window.location.pathname.split('/');
+    const rxCode = pathParts[pathParts.length - 1];
+    let prescriptionData = null;
+    const activeTimers = {};   // id -> { timerId, medName, timeStr }
+    let alarmAudioCtx = null;
+    let alarmOscillator = null;
+    let isAlarmRinging = false;
+
+    // ─── Clean phone for wa.me ────────────────────────────
+    function cleanPhone(raw) {
+      let digits = raw.replace(/[^0-9]/g, '');
+      if (digits.length === 10) digits = '91' + digits;
+      return digits;
+    }
+
+    // ─── Load Prescription ────────────────────────────────
+    async function loadSchedule() {
+      try {
+        const res = await fetch(`/api/prescription/${rxCode}`);
+        if (!res.ok) throw new Error('Not found');
+        prescriptionData = await res.json();
+        renderSchedule(prescriptionData);
+      } catch (e) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('error-screen').classList.remove('hidden');
+      }
+    }
+
+    // ─── Render Schedule ──────────────────────────────────
+    function renderSchedule(data) {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('schedule-content').classList.remove('hidden');
+
+      document.getElementById('patient-name').textContent = data.patient.name;
+
+      const morningMeds  = document.getElementById('morning-meds');
+      const afternoonMeds = document.getElementById('afternoon-meds');
+      const nightMeds    = document.getElementById('night-meds');
+
+      data.medicines.forEach((med, i) => {
+        const freq = med.frequency || 1;
+
+        if (freq >= 1 && med.time_morning) {
+          morningMeds.appendChild(createMedCard(med, 'morning', i));
+        }
+        if (freq >= 2 && med.time_afternoon) {
+          afternoonMeds.appendChild(createMedCard(med, 'afternoon', i));
+        }
+        if (freq >= 3 && med.time_night) {
+          nightMeds.appendChild(createMedCard(med, 'night', i));
+        }
+      });
+
+      // Hide empty sections
+      if (!morningMeds.children.length) document.getElementById('morning-section').classList.add('hidden');
+      if (!afternoonMeds.children.length) document.getElementById('afternoon-section').classList.add('hidden');
+      if (!nightMeds.children.length) document.getElementById('night-section').classList.add('hidden');
+    }
+
+    // ─── Create Medicine Card ─────────────────────────────
+    function createMedCard(med, timeSlot, idx) {
+      const div = document.createElement('div');
+      div.className = 'med-card';
+      div.id = `med-${timeSlot}-${idx}`;
+
+      const timeValue = timeSlot === 'morning' ? med.time_morning :
+                        timeSlot === 'afternoon' ? med.time_afternoon :
+                        med.time_night;
+
+      const [h, m] = timeValue.split(':');
+      const hour = parseInt(h);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+      const displayTime = `${displayHour}:${m} ${ampm}`;
+
+      div.innerHTML = `
+        <div class="med-info">
+          <h3 class="med-name">${med.name}</h3>
+          <span class="med-instruction">${med.instruction}</span>
+          <span class="med-time">⏰ ${displayTime}</span>
+        </div>
+        <div class="med-actions">
+          <button class="btn-taken" onclick="markTaken(this, '${med.name}', '${timeSlot}')">
+            ✅ Taken
+          </button>
+          <button class="btn-alarm" onclick="setAlarm('${med.name}', '${timeValue}')">
+            🔔
+          </button>
+        </div>
+      `;
+      return div;
+    }
+
+    // ─── Mark as Taken ────────────────────────────────────
+    function markTaken(btn, medName, timeSlot) {
+      const card = btn.closest('.med-card');
+      card.classList.toggle('taken');
+      if (card.classList.contains('taken')) {
+        btn.textContent = '✅ Done!';
+        btn.style.background = '#c8e6c9';
+        btn.style.color = '#2e7d32';
+      } else {
+        btn.textContent = '✅ Taken';
+        btn.style.background = '';
+        btn.style.color = '';
+      }
+    }
+
+    // ─── Alarm Sound (Web Audio API – works without HTTPS) ─
+    function playAlarmSound() {
+      try {
+        alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function beep() {
+          if (!isAlarmRinging) return;
+          const osc = alarmAudioCtx.createOscillator();
+          const gain = alarmAudioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(alarmAudioCtx.destination);
+          osc.frequency.value = 880;
+          osc.type = 'square';
+          gain.gain.setValueAtTime(0.3, alarmAudioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, alarmAudioCtx.currentTime + 0.5);
+          osc.start(alarmAudioCtx.currentTime);
+          osc.stop(alarmAudioCtx.currentTime + 0.5);
+          if (isAlarmRinging) setTimeout(beep, 700);
+        }
+        isAlarmRinging = true;
+        beep();
+      } catch (e) {
+        console.warn('Audio not available:', e);
+      }
+    }
+
+    function stopAlarmSound() {
+      isAlarmRinging = false;
+      if (alarmAudioCtx) {
+        alarmAudioCtx.close().catch(() => {});
+        alarmAudioCtx = null;
+      }
+    }
+
+    // ─── Trigger Alarm Overlay ────────────────────────────
+    function triggerAlarm(medName) {
+      document.getElementById('alarm-med-name').textContent = `💊 ${medName}`;
+      document.getElementById('alarm-overlay').classList.remove('hidden');
+      playAlarmSound();
+
+      // Also vibrate if supported
+      if (navigator.vibrate) {
+        navigator.vibrate([500, 200, 500, 200, 500]);
+      }
+    }
+
+    function dismissAlarm() {
+      document.getElementById('alarm-overlay').classList.add('hidden');
+      stopAlarmSound();
+    }
+
+    // ─── Calculate ms until a given HH:MM today ──────────
+    function msUntilTime(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      const now = new Date();
+      const target = new Date();
+      target.setHours(h, m, 0, 0);
+      let diff = target - now;
+      if (diff < 0) diff += 24 * 60 * 60 * 1000; // next day
+      return diff;
+    }
+
+    // ─── Format display time ─────────────────────────────
+    function formatTime12(timeStr) {
+      const [h, m] = timeStr.split(':');
+      const hour = parseInt(h);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const dh = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+      return `${dh}:${m} ${ampm}`;
+    }
+
+    // ─── Open Google Calendar to create alarm event ────────
+    function openGoogleCalendar(medName, timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      const now = new Date();
+      // Set event for today (or tomorrow if time already passed)
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+      if (start < now) start.setDate(start.getDate() + 1);
+      const end = new Date(start.getTime() + 5 * 60 * 1000); // 5 min duration
+
+      // Format as YYYYMMDDTHHmmss
+      function fmt(d) {
+        return d.getFullYear().toString() +
+          String(d.getMonth()+1).padStart(2,'0') +
+          String(d.getDate()).padStart(2,'0') + 'T' +
+          String(d.getHours()).padStart(2,'0') +
+          String(d.getMinutes()).padStart(2,'0') +
+          String(d.getSeconds()).padStart(2,'0');
+      }
+
+      const gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+        '&text=' + encodeURIComponent('Take ' + medName) +
+        '&dates=' + fmt(start) + '/' + fmt(end) +
+        '&details=' + encodeURIComponent('Medicine reminder from PharmacyQR') +
+        '&recur=RRULE:FREQ=DAILY' +
+        '&add_reminder=1';
+
+      window.open(gcalUrl, '_blank');
+    }
+
+    // ─── Schedule an in-page alarm (PC fallback) ─────────
+    function scheduleInPageAlarm(medName, timeStr) {
+      const id = `${medName}-${timeStr}`;
+      if (activeTimers[id]) clearTimeout(activeTimers[id].timerId);
+
+      const delay = msUntilTime(timeStr);
+      const timerId = setTimeout(() => {
+        triggerAlarm(medName);
+        delete activeTimers[id];
+        updateActiveAlarmsList();
+      }, delay);
+
+      activeTimers[id] = { timerId, medName, timeStr };
+      updateActiveAlarmsList();
+    }
+
+    // ─── Detect mobile ───────────────────────────────────
+    function isMobile() {
+      return /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+    }
+
+    // ─── Update Active Alarms UI ─────────────────────────
+    function updateActiveAlarmsList() {
+      const container = document.getElementById('active-alarms');
+      const list = document.getElementById('active-alarms-list');
+      const keys = Object.keys(activeTimers);
+
+      if (keys.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      list.innerHTML = '';
+      keys.forEach(id => {
+        const { medName, timeStr } = activeTimers[id];
+        const li = document.createElement('li');
+        li.innerHTML = `<span>💊 ${medName} at <strong>${formatTime12(timeStr)}</strong></span>
+          <button onclick="cancelAlarm('${id}')" class="btn-cancel-alarm">✕</button>`;
+        list.appendChild(li);
+      });
+    }
+
+    // ─── Cancel a single alarm ───────────────────────────
+    function cancelAlarm(id) {
+      if (activeTimers[id]) {
+        clearTimeout(activeTimers[id].timerId);
+        delete activeTimers[id];
+        updateActiveAlarmsList();
+        showAlarmStatus('🔕 Alarm cancelled.');
+      }
+    }
+
+    // ─── Set Single Alarm ─────────────────────────────────
+    function setAlarm(medName, timeStr) {
+      if (isMobile()) {
+        openGoogleCalendar(medName, timeStr);
+        showAlarmStatus(`✅ Opening Google Calendar for ${medName} at ${formatTime12(timeStr)} — save the event!`);
+      } else {
+        scheduleInPageAlarm(medName, timeStr);
+        showAlarmStatus(`✅ Alarm set for ${medName} at ${formatTime12(timeStr)}`);
+      }
+    }
+
+    // ─── Set All Alarms ───────────────────────────────────
+    function setAllAlarms() {
+      if (!prescriptionData) return;
+
+      const alarmList = [];
+      prescriptionData.medicines.forEach(med => {
+        if (med.frequency >= 1 && med.time_morning) {
+          alarmList.push({ name: med.name, time: med.time_morning });
+        }
+        if (med.frequency >= 2 && med.time_afternoon) {
+          alarmList.push({ name: med.name, time: med.time_afternoon });
+        }
+        if (med.frequency >= 3 && med.time_night) {
+          alarmList.push({ name: med.name, time: med.time_night });
+        }
+      });
+
+      if (isMobile()) {
+        // Download each .ics file with a delay so phone can handle each
+        let i = 0;
+        function nextDownload() {
+          if (i >= alarmList.length) return;
+          openGoogleCalendar(alarmList[i].name, alarmList[i].time);
+          i++;
+          if (i < alarmList.length) {
+            setTimeout(nextDownload, 1000);
+          }
+        }
+        nextDownload();
+        showAlarmStatus(`✅ Opening ${alarmList.length} alarms in Google Calendar — save each event!`);
+      } else {
+        alarmList.forEach(a => scheduleInPageAlarm(a.name, a.time));
+        showAlarmStatus(`✅ ${alarmList.length} alarms set! Keep this page open to get reminded.`);
+      }
+    }
+
+    // ─── Show alarm confirmation ──────────────────────────
+    function showAlarmStatus(msg) {
+      const alarmStatus = document.getElementById('alarm-status');
+      alarmStatus.classList.remove('hidden');
+      alarmStatus.querySelector('p').textContent = msg;
+      setTimeout(() => alarmStatus.classList.add('hidden'), 5000);
+    }
+
+    // ─── Share on WhatsApp (to patient's phone) ───────────
+    function shareWhatsApp() {
+      if (!prescriptionData) return;
+      const name  = prescriptionData.patient.name || 'Patient';
+      const phone = cleanPhone(prescriptionData.patient.phone || '');
+      const link  = window.location.href;
+      const text  = `Hi ${name}! Here's your medicine schedule 💊\nOpen this link to view & set reminders:\n${link}\n\nPowered by PharmacyQR`;
+
+      const waUrl = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank');
+    }
+
+    // ─── Init ─────────────────────────────────────────────
+    loadSchedule();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PharmacyQR – New Prescription</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="prescription.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo"><a class="logo-a" href="index.html">Pharmacy<span>QR</span></a></div>
+  <div>Admin</div>
+</header>
+
+<!-- ─── PAGE 1: Add Prescription ─── -->
+<div id="page-add" class="page active">
+  <div class="form-card">
+    <h1 class="center" style="margin-bottom:8px;">New Prescription</h1>
+    <p class="center" style="color:var(--muted); margin-bottom:32px;">Enter patient & medicine details</p>
+
+    <div class="form-group">
+      <label>Patient Name *</label>
+      <input id="patientName" type="text" placeholder="e.g. Ramesh Kumar Sharma" required>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+      <div class="form-group">
+        <label>Phone Number (for reminders) *</label>
+        <input id="patientPhone" type="tel" placeholder="+91 98XX9 XXXXX" required>
+      </div>
+      <div class="form-group">
+        <label>Age (optional)</label>
+        <input id="patientAge" type="number" placeholder="e.g. 68">
+      </div>
+    </div>
+
+    <h3 style="margin:40px 0 16px;">Medicines</h3>
+    <div id="medicines-container"></div>
+
+    <button id="add-medicine" class="btn btn-outline" style="margin:24px auto; display:block;">
+      + Add Medicine
+    </button>
+
+    <div class="center" style="margin-top:40px;">
+      <button id="generate-qr" class="btn btn-primary">Generate QR Code →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── PAGE 2: QR Display ─── -->
+<div id="page-qr" class="page">
+  <div class="form-card center">
+    <h1>✅ QR Code Ready!</h1>
+    <p style="color:var(--muted); margin:16px 0 32px;">
+      Give this to the patient or send digitally.<br>Scanning starts reminders automatically.
+    </p>
+
+    <div class="qr-box">
+      <div id="qr-placeholder">QR will appear here</div>
+      <div style="margin:20px 0; font-size:15px;">
+        Patient: <strong id="qr-patient-name">...</strong><br>
+        Schedule link: <code id="qr-link">—</code><br>
+        Created: <span id="qr-created-time">—</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:32px;">
+        <button id="btn-print" class="btn btn-primary">🖨️ Print</button>
+        <button id="btn-download" class="btn btn-outline">↓ Download PNG</button>
+        <button id="btn-whatsapp" class="btn btn-whatsapp">💬 Share on WhatsApp</button>
+      </div>
+    </div>
+
+    <div style="margin-top:48px;">
+      <button id="new-prescription" class="btn btn-outline">← Create Another Prescription</button>
+    </div>
+  </div>
+</div>
+
+<script src="prescription.js"></script>
+
+</body>
+</html>

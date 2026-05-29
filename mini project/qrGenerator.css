@@ -1,0 +1,194 @@
+:root {
+  --teal: #00897b;
+  --teal-dark: #00574f;
+  --teal-deep: #003d37;
+  --teal-light: #e0f2f0;
+  --amber: #ffb300;
+  --amber-dark: #e65100;
+  --text: #152e28;
+  --muted: #6b9e97;
+  --border: #c8e2de;
+  --bg: #f4faf8;
+  --card: #ffffff;
+  --shadow-sm: 0 2px 12px rgba(0, 137, 123, 0.08);
+  --shadow-md: 0 8px 32px rgba(0, 137, 123, 0.14);
+  --shadow-lg: 0 20px 60px rgba(0, 137, 123, 0.18);
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 36px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "DM Sans", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ─── Page Toggle ──────────────────────────────────────── */
+.page { display: none; padding: 24px; max-width: 960px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* ─── Top Bar ──────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 40px; display: flex;
+  align-items: center; justify-content: space-between;
+  z-index: 100; box-shadow: var(--shadow-sm);
+}
+.logo {
+  font-family: "DM Serif Display", serif;
+  font-size: 24px; color: var(--teal-dark);
+}
+.logo span { color: var(--amber); }
+.logo-a { text-decoration: none; color: var(--text); }
+
+.user-info {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 14px; color: var(--muted);
+}
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--teal-light);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; color: var(--teal);
+}
+
+/* ─── Headings ─────────────────────────────────────────── */
+h1, h2, h3 { font-family: 'DM Serif Display', serif; color: var(--teal-deep); }
+
+/* ─── Form Card ────────────────────────────────────────── */
+.form-card {
+  background: white; border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 32px; margin: 32px auto; max-width: 800px;
+}
+.form-group { margin-bottom: 24px; }
+.form-group label {
+  display: block; font-weight: 600;
+  margin-bottom: 8px; font-size: 14px;
+}
+input, select, textarea {
+  width: 100%; padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 15px; font-family: inherit;
+}
+input:focus, select:focus {
+  outline: none; border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(0,137,123,0.15);
+}
+
+/* ─── Medicine Entry ───────────────────────────────────── */
+.medicine-entry {
+  background: var(--teal-light); border-radius: var(--radius-md);
+  padding: 20px; margin: 24px 0; position: relative;
+}
+.remove-med {
+  position: absolute; top: 12px; right: 16px;
+  background: #ffebee; color: #e53935;
+  border: none; width: 32px; height: 32px;
+  border-radius: 50%; font-size: 20px; cursor: pointer;
+}
+
+/* ─── Success Header ───────────────────────────────────── */
+.success-header {
+  text-align: center; margin: 0 auto 48px; max-width: 680px;
+}
+.success-header h1 {
+  font-size: clamp(32px, 5.5vw, 52px);
+  color: var(--teal-deep); margin-bottom: 16px;
+}
+.success-header p { font-size: 17px; color: var(--muted); }
+
+/* ─── QR Card ──────────────────────────────────────────── */
+.qr-card {
+  background: white; border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 48px 32px; text-align: center; margin-bottom: 48px;
+}
+.qr-box {
+  background: #f8f8f8; border: 8px solid var(--teal);
+  border-radius: var(--radius-md);
+  padding: 32px; display: inline-block;
+  margin: 24px auto 32px;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.06);
+}
+#qr-placeholder {
+  width: 260px; height: 260px; background: #fff;
+  margin: 0 auto; border: 1px solid #ddd; border-radius: 12px;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #555;
+}
+#qr-placeholder img {
+  display: block; width: 100%; height: 100%;
+  object-fit: contain;
+}
+
+.qr-info {
+  font-size: 15px; color: var(--muted); margin: 16px 0 32px;
+}
+.qr-info strong { color: var(--teal-dark); }
+
+/* ─── Buttons ──────────────────────────────────────────── */
+.action-buttons {
+  display: flex; flex-wrap: wrap; gap: 16px;
+  justify-content: center; margin: 32px 0;
+}
+.btn {
+  padding: 14px 36px; border-radius: 12px;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer; border: none;
+  transition: all 0.22s;
+  display: inline-flex; align-items: center; gap: 10px;
+  text-decoration: none; font-family: inherit;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary {
+  background: var(--amber); color: var(--text);
+  box-shadow: 0 4px 20px rgba(255,179,0,0.3);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #ffa000; transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(255,179,0,0.4);
+}
+.btn-outline {
+  background: white; border: 2px solid var(--teal); color: var(--teal);
+}
+.btn-outline:hover { background: var(--teal-light); transform: translateY(-1px); }
+.btn-whatsapp { background: #25d366; color: white; }
+.btn-whatsapp:hover { background: #20b358; transform: translateY(-1px); }
+
+/* ─── Next Steps ───────────────────────────────────────── */
+.next-steps {
+  background: var(--teal-light); border-radius: var(--radius-md);
+  padding: 32px; margin-top: 40px; text-align: center;
+}
+.next-steps h3 { color: var(--teal-deep); margin-bottom: 16px; }
+
+/* ─── Utilities ────────────────────────────────────────── */
+.center { text-align: center; }
+.hidden { display: none !important; }
+
+/* ─── Print Styles ─────────────────────────────────────── */
+@media print {
+  .topbar, .action-buttons, .next-steps, #page-add { display: none !important; }
+  body { background: white; }
+  .qr-card { box-shadow: none; border: 1px solid #ddd; }
+}
+
+/* ─── Responsive ───────────────────────────────────────── */
+@media (max-width: 768px) {
+  .page { padding: 16px; }
+  .form-card { padding: 24px 16px; }
+  .qr-card { padding: 32px 20px; }
+  .qr-box { padding: 24px; }
+  #qr-placeholder { width: 220px; height: 220px; }
+  .action-buttons { flex-direction: column; align-items: stretch; }
+  .topbar { padding: 16px 24px; }
+}
